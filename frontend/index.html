@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RafTrack AI — AI Powered Finance Dashboard</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&amp;family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&amp;display=swap" rel="stylesheet"/>
+<!-- Icons -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<!-- Chart.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- SheetJS for Excel export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<link href="style.css" rel="stylesheet"/></head>
+<body>
+<!-- ============================================================
+     AUTH SCREEN
+============================================================ -->
+<div id="auth-screen">
+<div class="auth-bg"></div>
+<div class="auth-card glow">
+<div class="auth-logo">
+<div class="auth-logo-icon"><i class="fas fa-chart-line"></i></div>
+<div class="auth-logo-text">
+<h2>RafTrack AI</h2>
+<span>AI Finance Manager</span>
+</div>
+</div>
+<div class="auth-tabs">
+<button class="auth-tab active" onclick="switchAuthTab('login')">Masuk</button>
+<button class="auth-tab" onclick="switchAuthTab('register')">Daftar</button>
+</div>
+<!-- Login -->
+<div id="login-form">
+<div class="form-group">
+<label class="form-label">Email</label>
+<div class="form-input-icon">
+<i class="fas fa-envelope"></i>
+<input class="form-input" id="login-email" placeholder="nama@email.com" type="email"/>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">Password</label>
+<div class="form-input-icon">
+<i class="fas fa-lock"></i>
+<input class="form-input" id="login-password" placeholder="••••••••" type="password"/>
+</div>
+</div>
+<button class="btn-primary" onclick="handleLogin()" style="margin-top:8px">
+<i class="fas fa-sign-in-alt" style="margin-right:8px"></i>Masuk
+      </button>
+<p style="text-align:center;margin-top:16px;font-size:12px;color:var(--text-muted)">
+        Demo: email apapun, password apapun
+      </p>
+</div>
+<!-- Register -->
+<div id="register-form" style="display:none">
+<div class="form-group">
+<label class="form-label">Nama Lengkap</label>
+<div class="form-input-icon">
+<i class="fas fa-user"></i>
+<input class="form-input" id="reg-name" placeholder="Nama Anda" type="text"/>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">Email</label>
+<div class="form-input-icon">
+<i class="fas fa-envelope"></i>
+<input class="form-input" id="reg-email" placeholder="nama@email.com" type="email"/>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">Password</label>
+<div class="form-input-icon">
+<i class="fas fa-lock"></i>
+<input class="form-input" id="reg-password" placeholder="Min. 6 karakter" type="password"/>
+</div>
+</div>
+<button class="btn-primary" onclick="handleRegister()" style="margin-top:8px">
+<i class="fas fa-user-plus" style="margin-right:8px"></i>Buat Akun
+      </button>
+</div>
+</div>
+</div>
+<!-- ============================================================
+     MAIN APP
+============================================================ -->
+<div id="app" style="display:none">
+<!-- Sidebar overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+<div class="sidebar-logo">
+<div class="logo-icon"><i class="fas fa-chart-line"></i></div>
+<div class="logo-text">
+<h3>RafTrack AI</h3>
+<span>AI Powered</span>
+</div>
+</div>
+<nav class="sidebar-nav">
+<div class="nav-section-label">Menu Utama</div>
+<div class="nav-item active" onclick="navigateTo('dashboard')">
+<i class="fas fa-home"></i> Dashboard
+      </div>
+<div class="nav-item" onclick="navigateTo('transactions')">
+<i class="fas fa-exchange-alt"></i> Transaksi
+        <span class="nav-badge" id="tx-count-badge">0</span>
+</div>
+<div class="nav-item" onclick="navigateTo('investments')">
+<i class="fas fa-seedling"></i> Investasi
+      </div>
+<div class="nav-item" onclick="navigateTo('goals')">
+<i class="fas fa-bullseye"></i> Target Keuangan
+      </div>
+<div class="nav-item" onclick="navigateTo('calendar')">
+<i class="fas fa-calendar-alt"></i> Kalender
+      </div>
+<div class="nav-section-label">Analitik</div>
+<div class="nav-item" onclick="navigateTo('ai-insights')">
+<i class="fas fa-robot"></i> AI Insights
+      </div>
+<div class="nav-item" onclick="navigateTo('reports')">
+<i class="fas fa-chart-bar"></i> Laporan
+      </div>
+<div class="nav-section-label">Akun</div>
+<div class="nav-item" onclick="navigateTo('profile')">
+<i class="fas fa-user-circle"></i> Profil
+      </div>
+<div class="nav-item" onclick="navigateTo('settings')">
+<i class="fas fa-cog"></i> Pengaturan
+      </div>
+</nav>
+<div class="sidebar-footer">
+<div class="user-card" onclick="navigateTo('profile')">
+<div class="user-avatar" id="sidebar-avatar">A</div>
+<div class="user-info">
+<strong id="sidebar-username">Pengguna</strong>
+<span id="sidebar-email">user@email.com</span>
+</div>
+<i class="fas fa-chevron-right" style="color:var(--text-muted);font-size:11px"></i>
+</div>
+</div>
+</aside>
+<!-- Main Content -->
+<div class="main-content">
+<!-- Topbar -->
+<div class="topbar">
+<button class="icon-btn mobile-menu-btn" onclick="toggleSidebar()">
+<i class="fas fa-bars"></i>
+</button>
+<div class="topbar-title" id="topbar-title">Dashboard</div>
+<div class="topbar-search">
+<i class="fas fa-search"></i>
+<input id="global-search" oninput="globalSearch(this.value)" placeholder="Cari transaksi..." type="text"/>
+</div>
+<div class="topbar-actions">
+<button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle tema">
+<i class="fas fa-moon"></i>
+</button>
+<button class="icon-btn" onclick="openModal('tx-modal')" style="background:var(--gold-dim);color:var(--gold)" title="Tambah transaksi">
+<i class="fas fa-plus"></i>
+</button>
+<button class="icon-btn" onclick="handleLogout()" title="Keluar">
+<i class="fas fa-sign-out-alt"></i>
+</button>
+</div>
+</div>
+<!-- Page Content -->
+<div class="page-content">
+<!-- ======================== DASHBOARD ======================== -->
+<div class="page active" id="page-dashboard">
+<!-- Welcome -->
+<div class="section" style="display:flex;align-items:center;justify-content:space-between">
+<div>
+<h2 style="font-size:22px;letter-spacing:-0.5px">Selamat datang, <span id="welcome-name" style="color:var(--gold)">Pengguna</span> 👋</h2>
+<p id="current-date-str" style="color:var(--text-muted);font-size:13px;margin-top:4px"></p>
+</div>
+<button class="btn-primary" onclick="openModal('tx-modal')" style="width:auto;padding:11px 20px;font-size:13px">
+<i class="fas fa-plus" style="margin-right:8px"></i>Tambah Transaksi
+          </button>
+</div>
+<!-- Stat Cards -->
+<div class="grid-4 section" id="stat-cards">
+<div class="stat-card gold">
+<div class="stat-icon gold"><i class="fas fa-wallet"></i></div>
+<div class="stat-label">Total Saldo</div>
+<div class="stat-value" id="stat-balance">Rp 0</div>
+<div class="stat-change up"><i class="fas fa-arrow-up"></i> <span id="stat-balance-pct">0%</span></div>
+</div>
+<div class="stat-card green">
+<div class="stat-icon green"><i class="fas fa-arrow-down"></i></div>
+<div class="stat-label">Pemasukan Bulan Ini</div>
+<div class="stat-value" id="stat-income">Rp 0</div>
+<div class="stat-change up"><i class="fas fa-arrow-up"></i> Bulan ini</div>
+</div>
+<div class="stat-card red">
+<div class="stat-icon red"><i class="fas fa-arrow-up"></i></div>
+<div class="stat-label">Pengeluaran Bulan Ini</div>
+<div class="stat-value" id="stat-expense">Rp 0</div>
+<div class="stat-change down" id="stat-exp-change"><i class="fas fa-arrow-up"></i> Bulan ini</div>
+</div>
+<div class="stat-card neon">
+<div class="stat-icon neon"><i class="fas fa-piggy-bank"></i></div>
+<div class="stat-label">Total Tabungan</div>
+<div class="stat-value" id="stat-savings">Rp 0</div>
+<div class="stat-change up"><i class="fas fa-arrow-up"></i> Akumulasi</div>
+</div>
+</div>
+<!-- Charts Row -->
+<div class="grid-2-1 section">
+<div class="card">
+<div class="card-header">
+<span class="card-title">Arus Kas 6 Bulan</span>
+<span class="badge badge-gold">2025</span>
+</div>
+<div class="chart-container" style="height:240px">
+<canvas id="cashflow-chart"></canvas>
+</div>
+</div>
+<div class="card">
+<div class="card-header">
+<span class="card-title">Pengeluaran per Kategori</span>
+</div>
+<div class="chart-container" style="height:200px">
+<canvas id="category-chart"></canvas>
+</div>
+</div>
+</div>
+<!-- Recent Transactions + Allocation -->
+<div class="grid-2 section">
+<div class="card">
+<div class="card-header">
+<span class="card-title">Transaksi Terbaru</span>
+<a onclick="navigateTo('transactions')" style="font-size:12px;color:var(--gold);cursor:pointer">Lihat semua →</a>
+</div>
+<div id="recent-tx-list">
+<div class="empty-state"><i class="fas fa-receipt"></i><p>Belum ada transaksi</p></div>
+</div>
+</div>
+<div class="card">
+<div class="card-header">
+<span class="card-title">Alokasi Keuangan</span>
+</div>
+<div class="chart-container" style="height:200px">
+<canvas id="allocation-chart"></canvas>
+</div>
+<div id="allocation-legend" style="margin-top:12px"></div>
+</div>
+</div>
+</div><!-- end dashboard -->
+<!-- ======================== TRANSACTIONS ======================== -->
+<div class="page" id="page-transactions">
+<div class="section" style="display:flex;align-items:center;justify-content:space-between">
+<h2 style="font-size:20px">Manajemen Transaksi</h2>
+<button class="btn-primary" onclick="openModal('tx-modal')" style="width:auto;padding:10px 18px;font-size:13px">
+<i class="fas fa-plus" style="margin-right:8px"></i>Tambah
+          </button>
+</div>
+<!-- Summary pills -->
+<div class="grid-3 section">
+<div class="stat-card green" style="padding:16px">
+<div class="stat-label">Total Pemasukan</div>
+<div class="stat-value" id="tx-total-income" style="font-size:18px">Rp 0</div>
+</div>
+<div class="stat-card red" style="padding:16px">
+<div class="stat-label">Total Pengeluaran</div>
+<div class="stat-value" id="tx-total-expense" style="font-size:18px">Rp 0</div>
+</div>
+<div class="stat-card gold" style="padding:16px">
+<div class="stat-label">Selisih Bersih</div>
+<div class="stat-value" id="tx-net" style="font-size:18px">Rp 0</div>
+</div>
+</div>
+<!-- Filters -->
+<div class="filter-bar">
+<div class="search-wrap">
+<i class="fas fa-search"></i>
+<input id="tx-search" oninput="filterTransactions()" placeholder="Cari transaksi..." type="text"/>
+</div>
+<select class="filter-select" id="filter-type" onchange="filterTransactions()">
+<option value="">Semua Tipe</option>
+<option value="income">Pemasukan</option>
+<option value="expense">Pengeluaran</option>
+<option value="saving">Tabungan</option>
+<option value="investment">Investasi</option>
+</select>
+<select class="filter-select" id="filter-category" onchange="filterTransactions()">
+<option value="">Semua Kategori</option>
+<option value="Makanan">Makanan</option>
+<option value="Transportasi">Transportasi</option>
+<option value="Gaji">Gaji</option>
+<option value="Investasi">Investasi</option>
+<option value="Belanja">Belanja</option>
+<option value="Hiburan">Hiburan</option>
+<option value="Tagihan">Tagihan</option>
+<option value="Kesehatan">Kesehatan</option>
+<option value="Lainnya">Lainnya</option>
+</select>
+<input class="filter-select" id="filter-start" onchange="filterTransactions()" type="date"/>
+<input class="filter-select" id="filter-end" onchange="filterTransactions()" type="date"/>
+<button class="icon-btn" onclick="clearFilters()" style="flex-shrink:0" title="Reset filter">
+<i class="fas fa-times"></i>
+</button>
+</div>
+<!-- Export buttons -->
+<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+<button class="icon-btn" onclick="exportExcel()" style="width:auto;padding:0 14px;gap:7px;font-size:12px;font-weight:600" title="Export Excel">
+<i class="fas fa-file-excel" style="color:var(--green)"></i> Excel
+          </button>
+<button class="icon-btn" onclick="printReport()" style="width:auto;padding:0 14px;gap:7px;font-size:12px;font-weight:600" title="Print">
+<i class="fas fa-print" style="color:var(--neon)"></i> Print
+          </button>
+<button class="icon-btn" onclick="exportCSV()" style="width:auto;padding:0 14px;gap:7px;font-size:12px;font-weight:600" title="Export CSV">
+<i class="fas fa-file-csv" style="color:var(--gold)"></i> CSV
+          </button>
+</div>
+<div class="card">
+<div id="tx-list-container">
+<div class="empty-state"><i class="fas fa-receipt"></i><p>Belum ada transaksi. Tambah transaksi pertama Anda!</p></div>
+</div>
+</div>
+</div><!-- end transactions -->
+<!-- ======================== INVESTMENTS ======================== -->
+<div class="page" id="page-investments">
+<div class="section" style="display:flex;align-items:center;justify-content:space-between">
+<h2 style="font-size:20px">Portofolio Investasi</h2>
+<button class="btn-primary" onclick="openModal('invest-modal')" style="width:auto;padding:10px 18px;font-size:13px">
+<i class="fas fa-plus" style="margin-right:8px"></i>Tambah Aset
+          </button>
+</div>
+<!-- Stats -->
+<div class="grid-4 section">
+<div class="stat-card purple">
+<div class="stat-icon purple"><i class="fas fa-chart-line"></i></div>
+<div class="stat-label">Nilai Portfolio</div>
+<div class="stat-value" id="inv-total-value">Rp 0</div>
+</div>
+<div class="stat-card green">
+<div class="stat-icon green"><i class="fas fa-arrow-up"></i></div>
+<div class="stat-label">Total Keuntungan</div>
+<div class="stat-value" id="inv-total-gain">Rp 0</div>
+</div>
+<div class="stat-card gold">
+<div class="stat-icon gold"><i class="fas fa-percentage"></i></div>
+<div class="stat-label">Return Rata-rata</div>
+<div class="stat-value" id="inv-avg-return">0%</div>
+</div>
+<div class="stat-card neon">
+<div class="stat-icon neon"><i class="fas fa-layer-group"></i></div>
+<div class="stat-label">Jumlah Aset</div>
+<div class="stat-value" id="inv-count">0</div>
+</div>
+</div>
+<div class="grid-2 section">
+<div class="card">
+<div class="card-header">
+<span class="card-title">Alokasi Portfolio</span>
+</div>
+<div class="chart-container" style="height:220px">
+<canvas id="portfolio-chart"></canvas>
+</div>
+</div>
+<div class="card">
+<div class="card-header">
+<span class="card-title">Kalkulator Compound Interest</span>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label">Modal Awal (Rp)</label>
+<input class="form-input" id="ci-principal" oninput="calcCompound()" placeholder="10000000" type="number"/>
+</div>
+<div class="form-group">
+<label class="form-label">Bunga/Tahun (%)</label>
+<input class="form-input" id="ci-rate" oninput="calcCompound()" placeholder="12" type="number"/>
+</div>
+<div class="form-group">
+<label class="form-label">Durasi (Tahun)</label>
+<input class="form-input" id="ci-years" oninput="calcCompound()" placeholder="5" type="number"/>
+</div>
+<div class="form-group">
+<label class="form-label">Setoran Bulanan (Rp)</label>
+<input class="form-input" id="ci-monthly" oninput="calcCompound()" placeholder="500000" type="number"/>
+</div>
+</div>
+<div class="calc-result" id="ci-result" style="display:none">
+<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Nilai Akhir</div>
+<div class="big-num" id="ci-final">Rp 0</div>
+<div style="display:flex;gap:16px;justify-content:center;margin-top:12px;font-size:12px">
+<div><span style="color:var(--text-muted)">Modal: </span><strong id="ci-total-invested"></strong></div>
+<div><span style="color:var(--text-muted)">Bunga: </span><strong id="ci-interest" style="color:var(--green)"></strong></div>
+</div>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="card-header">
+<span class="card-title">Daftar Aset Investasi</span>
+</div>
+<div style="overflow-x:auto">
+<table class="data-table">
+<thead>
+<tr>
+<th>Aset</th>
+<th>Tipe</th>
+<th>Modal</th>
+<th>Nilai Sekarang</th>
+<th>Untung/Rugi</th>
+<th>Return %</th>
+<th>Aksi</th>
+</tr>
+</thead>
+<tbody id="invest-table-body">
+<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted)">Belum ada aset investasi</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div><!-- end investments -->
+<!-- ======================== GOALS ======================== -->
+<div class="page" id="page-goals">
+<div class="section" style="display:flex;align-items:center;justify-content:space-between">
+<h2 style="font-size:20px">Target Keuangan</h2>
+<button class="btn-primary" onclick="openModal('goal-modal')" style="width:auto;padding:10px 18px;font-size:13px">
+<i class="fas fa-plus" style="margin-right:8px"></i>Tambah Target
+          </button>
+</div>
+<div class="grid-3 section">
+<div class="stat-card gold" style="padding:16px">
+<div class="stat-label">Total Target</div>
+<div class="stat-value" id="goal-total-target" style="font-size:18px">Rp 0</div>
+</div>
+<div class="stat-card green" style="padding:16px">
+<div class="stat-label">Total Terkumpul</div>
+<div class="stat-value" id="goal-total-saved" style="font-size:18px">Rp 0</div>
+</div>
+<div class="stat-card neon" style="padding:16px">
+<div class="stat-label">Target Selesai</div>
+<div class="stat-value" id="goal-completed" style="font-size:18px">0</div>
+</div>
+</div>
+<div id="goals-list">
+<div class="empty-state card"><i class="fas fa-bullseye"></i><p>Belum ada target keuangan. Buat target pertama Anda!</p></div>
+</div>
+</div><!-- end goals -->
+<!-- ======================== CALENDAR ======================== -->
+<div class="page" id="page-calendar">
+<h2 style="font-size:20px;margin-bottom:20px">Kalender Transaksi</h2>
+<div class="grid-2 section">
+<div class="card">
+<div class="card-header">
+<button class="icon-btn" onclick="changeCalMonth(-1)"><i class="fas fa-chevron-left"></i></button>
+<span class="card-title" id="cal-month-label">Januari 2025</span>
+<button class="icon-btn" onclick="changeCalMonth(1)"><i class="fas fa-chevron-right"></i></button>
+</div>
+<div class="calendar-grid" id="calendar-container"></div>
+</div>
+<div class="card">
+<div class="card-header">
+<span class="card-title" id="cal-selected-date">Pilih tanggal</span>
+</div>
+<div id="cal-tx-list">
+<div class="empty-state"><i class="fas fa-calendar-day"></i><p>Klik tanggal untuk melihat transaksi</p></div>
+</div>
+</div>
+</div>
+</div><!-- end calendar -->
+<!-- ======================== AI INSIGHTS ======================== -->
+<div class="page" id="page-ai-insights">
+<h2 style="font-size:20px;margin-bottom:6px">AI Insights</h2>
+<p style="color:var(--text-muted);font-size:13px;margin-bottom:24px">Analisis keuangan cerdas didukung Claude AI</p>
+<div class="tab-pills">
+<button class="tab-pill active" onclick="switchAiTab('analyze', this)">Analisis Pengeluaran</button>
+<button class="tab-pill" onclick="switchAiTab('saving', this)">Saran Penghematan</button>
+<button class="tab-pill" onclick="switchAiTab('predict', this)">Prediksi Keuangan</button>
+<button class="tab-pill" onclick="switchAiTab('advice', this)">Strategi Investasi</button>
+</div>
+<div class="ai-tab-content" id="ai-tab-analyze">
+<div class="card">
+<div class="card-header">
+<span class="card-title"><i class="fas fa-chart-pie" style="color:var(--gold);margin-right:8px"></i>Analisis Pola Pengeluaran</span>
+<button class="btn-primary" onclick="runAIAnalysis('analyze')" style="width:auto;padding:9px 16px;font-size:12px">
+<i class="fas fa-robot" style="margin-right:6px"></i>Analisa Sekarang
+              </button>
+</div>
+<p style="font-size:13px;color:var(--text-muted);line-height:1.6">Dapatkan analisis mendalam tentang pola pengeluaran Anda, kategori terbesar, dan tren keuangan bulanan.</p>
+<div id="ai-result-analyze"></div>
+</div>
+</div>
+<div class="ai-tab-content" id="ai-tab-saving" style="display:none">
+<div class="card">
+<div class="card-header">
+<span class="card-title"><i class="fas fa-lightbulb" style="color:var(--gold);margin-right:8px"></i>Saran Penghematan Personal</span>
+<button class="btn-primary" onclick="runAIAnalysis('saving')" style="width:auto;padding:9px 16px;font-size:12px">
+<i class="fas fa-robot" style="margin-right:6px"></i>Dapatkan Saran
+              </button>
+</div>
+<p style="font-size:13px;color:var(--text-muted);line-height:1.6">AI akan menganalisis data Anda dan memberikan saran penghematan yang dipersonalisasi.</p>
+<div id="ai-result-saving"></div>
+</div>
+</div>
+<div class="ai-tab-content" id="ai-tab-predict" style="display:none">
+<div class="card">
+<div class="card-header">
+<span class="card-title"><i class="fas fa-crystal-ball" style="color:var(--gold);margin-right:8px"></i>Prediksi Pengeluaran Bulan Depan</span>
+<button class="btn-primary" onclick="runAIAnalysis('predict')" style="width:auto;padding:9px 16px;font-size:12px">
+<i class="fas fa-robot" style="margin-right:6px"></i>Prediksi
+              </button>
+</div>
+<p style="font-size:13px;color:var(--text-muted);line-height:1.6">Berdasarkan riwayat transaksi Anda, AI akan memprediksi pengeluaran bulan depan.</p>
+<div id="ai-result-predict"></div>
+</div>
+</div>
+<div class="ai-tab-content" id="ai-tab-advice" style="display:none">
+<div class="card">
+<div class="card-header">
+<span class="card-title"><i class="fas fa-seedling" style="color:var(--gold);margin-right:8px"></i>Strategi Investasi</span>
+<button class="btn-primary" onclick="runAIAnalysis('advice')" style="width:auto;padding:9px 16px;font-size:12px">
+<i class="fas fa-robot" style="margin-right:6px"></i>Dapatkan Strategi
+              </button>
+</div>
+<p style="font-size:13px;color:var(--text-muted);line-height:1.6">Rekomendasi strategi investasi berdasarkan profil keuangan dan tujuan Anda.</p>
+<div id="ai-result-advice"></div>
+</div>
+</div>
+</div><!-- end ai-insights -->
+<!-- ======================== REPORTS ======================== -->
+<div class="page" id="page-reports">
+<div class="section" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+<h2 style="font-size:20px">Laporan Keuangan</h2>
+<div style="display:flex;gap:8px">
+<button class="icon-btn" onclick="exportExcel()" style="width:auto;padding:0 14px;font-size:12px;gap:7px;font-weight:600">
+<i class="fas fa-file-excel" style="color:var(--green)"></i> Excel
+            </button>
+<button class="icon-btn" onclick="printReport()" style="width:auto;padding:0 14px;font-size:12px;gap:7px;font-weight:600">
+<i class="fas fa-print" style="color:var(--neon)"></i> Print
+            </button>
+</div>
+</div>
+<div class="grid-2 section">
+<div class="card">
+<div class="card-header">
+<span class="card-title">Pendapatan vs Pengeluaran</span>
+</div>
+<div class="chart-container" style="height:250px">
+<canvas id="report-monthly-chart"></canvas>
+</div>
+</div>
+<div class="card">
+<div class="card-header">
+<span class="card-title">Distribusi Kategori</span>
+</div>
+<div class="chart-container" style="height:250px">
+<canvas id="report-category-chart"></canvas>
+</div>
+</div>
+</div>
+<div class="card section">
+<div class="card-header">
+<span class="card-title">Statistik Bulanan</span>
+</div>
+<div style="overflow-x:auto">
+<table class="data-table">
+<thead>
+<tr>
+<th>Bulan</th>
+<th>Pemasukan</th>
+<th>Pengeluaran</th>
+<th>Tabungan</th>
+<th>Investasi</th>
+<th>Saldo Bersih</th>
+</tr>
+</thead>
+<tbody id="monthly-stats-table"></tbody>
+</table>
+</div>
+</div>
+</div><!-- end reports -->
+<!-- ======================== PROFILE ======================== -->
+<div class="page" id="page-profile">
+<h2 style="font-size:20px;margin-bottom:24px">Profil Pengguna</h2>
+<div class="grid-2">
+<div class="card">
+<div style="text-align:center;padding:20px 0">
+<div id="profile-avatar-big" style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--neon));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:32px;font-weight:700;color:#0A0A0F;margin:0 auto 16px;font-family:'Syne',sans-serif">A</div>
+<h3 id="profile-name" style="font-size:20px">Pengguna</h3>
+<p id="profile-email" style="color:var(--text-muted);font-size:13px;margin-top:4px">user@email.com</p>
+<span class="badge badge-gold" style="margin-top:12px"><i class="fas fa-crown"></i> AI Powered Member</span>
+</div>
+<div class="divider"></div>
+<div class="form-group">
+<label class="form-label">Nama Lengkap</label>
+<input class="form-input" id="edit-name" type="text"/>
+</div>
+<div class="form-group">
+<label class="form-label">Email</label>
+<input class="form-input" id="edit-email" type="email"/>
+</div>
+<div class="form-group">
+<label class="form-label">Mata Uang</label>
+<select class="form-input" id="edit-currency">
+<option value="IDR">IDR — Rupiah Indonesia</option>
+<option value="USD">USD — Dolar Amerika</option>
+<option value="SGD">SGD — Dolar Singapura</option>
+</select>
+</div>
+<button class="btn-primary" onclick="saveProfile()">
+<i class="fas fa-save" style="margin-right:8px"></i>Simpan Profil
+            </button>
+</div>
+<div>
+<div class="card" style="margin-bottom:16px">
+<div class="card-header"><span class="card-title">Statistik Akun</span></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div style="background:var(--bg-card2);border-radius:10px;padding:14px;text-align:center">
+<div id="p-tx-count" style="font-size:22px;font-family:'Syne',sans-serif;font-weight:700;color:var(--gold)">0</div>
+<div style="font-size:11px;color:var(--text-muted)">Total Transaksi</div>
+</div>
+<div style="background:var(--bg-card2);border-radius:10px;padding:14px;text-align:center">
+<div id="p-inv-count" style="font-size:22px;font-family:'Syne',sans-serif;font-weight:700;color:var(--green)">0</div>
+<div style="font-size:11px;color:var(--text-muted)">Aset Investasi</div>
+</div>
+<div style="background:var(--bg-card2);border-radius:10px;padding:14px;text-align:center">
+<div id="p-goal-count" style="font-size:22px;font-family:'Syne',sans-serif;font-weight:700;color:var(--neon)">0</div>
+<div style="font-size:11px;color:var(--text-muted)">Target Aktif</div>
+</div>
+<div style="background:var(--bg-card2);border-radius:10px;padding:14px;text-align:center">
+<div id="p-days" style="font-size:22px;font-family:'Syne',sans-serif;font-weight:700;color:var(--purple)">0</div>
+<div style="font-size:11px;color:var(--text-muted)">Hari Bergabung</div>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="card-header"><span class="card-title">Backup &amp; Restore</span></div>
+<p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Export semua data keuangan Anda atau pulihkan dari backup sebelumnya.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button class="btn-primary" onclick="backupData()" style="width:auto;padding:10px 18px;font-size:13px">
+<i class="fas fa-download" style="margin-right:8px"></i>Backup Data
+                </button>
+<button class="btn-secondary" onclick="document.getElementById('restore-file').click()" style="width:auto;padding:10px 18px">
+<i class="fas fa-upload" style="margin-right:8px"></i>Restore Data
+                </button>
+<input accept=".json" id="restore-file" onchange="restoreData(event)" style="display:none" type="file"/>
+</div>
+</div>
+</div>
+</div>
+</div><!-- end profile -->
+<!-- ======================== SETTINGS ======================== -->
+<div class="page" id="page-settings">
+<h2 style="font-size:20px;margin-bottom:24px">Pengaturan Aplikasi</h2>
+<div class="grid-2">
+<div class="card">
+<div class="card-title" style="margin-bottom:16px">Tampilan &amp; Tema</div>
+<div class="setting-row">
+<div class="setting-label">
+<strong>Mode Gelap</strong>
+<span>Gunakan tampilan dark mode</span>
+</div>
+<label class="toggle-switch">
+<input checked="" id="dark-toggle" onchange="applyThemeFromToggle()" type="checkbox"/>
+<span class="toggle-slider"></span>
+</label>
+</div>
+<div class="setting-row">
+<div class="setting-label">
+<strong>Notifikasi Toast</strong>
+<span>Tampilkan notifikasi popup</span>
+</div>
+<label class="toggle-switch">
+<input checked="" id="toast-toggle" type="checkbox"/>
+<span class="toggle-slider"></span>
+</label>
+</div>
+<div class="setting-row">
+<div class="setting-label">
+<strong>Animasi</strong>
+<span>Efek transisi dan animasi</span>
+</div>
+<label class="toggle-switch">
+<input checked="" id="anim-toggle" type="checkbox"/>
+<span class="toggle-slider"></span>
+</label>
+</div>
+</div>
+<div class="card">
+<div class="card-title" style="margin-bottom:16px">Data &amp; Privasi</div>
+<div class="setting-row">
+<div class="setting-label">
+<strong>Simpan Otomatis</strong>
+<span>Data tersimpan di LocalStorage</span>
+</div>
+<label class="toggle-switch">
+<input checked="" disabled="" type="checkbox"/>
+<span class="toggle-slider"></span>
+</label>
+</div>
+<div class="setting-row">
+<div class="setting-label">
+<strong>Format Angka</strong>
+<span>Gunakan format Rupiah Indonesia</span>
+</div>
+<label class="toggle-switch">
+<input checked="" id="idr-toggle" type="checkbox"/>
+<span class="toggle-slider"></span>
+</label>
+</div>
+<div class="setting-row">
+<div class="setting-label">
+<strong>Hapus Semua Data</strong>
+<span style="color:var(--red)">Tindakan tidak dapat diurungkan</span>
+</div>
+<button onclick="clearAllData()" style="padding:8px 14px;background:rgba(255,77,109,0.12);border:1px solid var(--red);border-radius:8px;color:var(--red);font-size:12px;font-weight:600;cursor:pointer">
+<i class="fas fa-trash"></i> Hapus
+              </button>
+</div>
+</div>
+</div>
+<div class="card section" style="margin-top:16px">
+<div class="card-title" style="margin-bottom:16px">Tentang RafTrack AI</div>
+<div style="display:flex;align-items:center;gap:20px">
+<div class="logo-icon" style="width:56px;height:56px;font-size:24px;border-radius:16px"><i class="fas fa-chart-line"></i></div>
+<div>
+<h3 style="font-size:18px">RafTrack AI</h3>
+<p style="font-size:13px;color:var(--text-muted);margin-top:4px">Versi 2.0.0 — AI Finance Manager</p>
+<p style="font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.6">Aplikasi manajemen keuangan pribadi premium dengan fitur AI, analitik canggih, dan desain modern. Semua data tersimpan secara lokal di browser Anda.</p>
+</div>
+</div>
+</div>
+</div><!-- end settings -->
+</div><!-- end page-content -->
+</div><!-- end main-content -->
+</div><!-- end app -->
+<!-- ============================================================
+     TRANSACTION MODAL
+============================================================ -->
+<div class="modal-overlay" id="tx-modal">
+<div class="modal">
+<div class="modal-header">
+<h3 class="modal-title" id="tx-modal-title">Tambah Transaksi</h3>
+<button class="modal-close" onclick="closeModal('tx-modal')"><i class="fas fa-times"></i></button>
+</div>
+<input id="tx-edit-id" type="hidden"/>
+<!-- Type selector -->
+<div class="type-selector">
+<button class="type-btn income active" onclick="selectTxType('income',this)">
+<i class="fas fa-arrow-down"></i> Pemasukan
+      </button>
+<button class="type-btn expense" onclick="selectTxType('expense',this)">
+<i class="fas fa-arrow-up"></i> Pengeluaran
+      </button>
+<button class="type-btn saving" onclick="selectTxType('saving',this)">
+<i class="fas fa-piggy-bank"></i> Tabungan
+      </button>
+<button class="type-btn investment" onclick="selectTxType('investment',this)">
+<i class="fas fa-seedling"></i> Investasi
+      </button>
+</div>
+<!-- Category -->
+<div class="form-group">
+<label class="form-label">Kategori</label>
+<div class="category-grid" id="category-grid">
+<button class="cat-btn active" onclick="selectCat(this,'Gaji')"><i class="fas fa-money-bill"></i>Gaji</button>
+<button class="cat-btn" onclick="selectCat(this,'Makanan')"><i class="fas fa-utensils"></i>Makanan</button>
+<button class="cat-btn" onclick="selectCat(this,'Transportasi')"><i class="fas fa-car"></i>Transport</button>
+<button class="cat-btn" onclick="selectCat(this,'Belanja')"><i class="fas fa-shopping-bag"></i>Belanja</button>
+<button class="cat-btn" onclick="selectCat(this,'Hiburan')"><i class="fas fa-film"></i>Hiburan</button>
+<button class="cat-btn" onclick="selectCat(this,'Kesehatan')"><i class="fas fa-heartbeat"></i>Kesehatan</button>
+<button class="cat-btn" onclick="selectCat(this,'Tagihan')"><i class="fas fa-file-invoice"></i>Tagihan</button>
+<button class="cat-btn" onclick="selectCat(this,'Investasi')"><i class="fas fa-seedling"></i>Investasi</button>
+<button class="cat-btn" onclick="selectCat(this,'Pendidikan')"><i class="fas fa-graduation-cap"></i>Pendidikan</button>
+<button class="cat-btn" onclick="selectCat(this,'Lainnya')"><i class="fas fa-ellipsis-h"></i>Lainnya</button>
+</div>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label">Jumlah (Rp)</label>
+<div class="form-input-icon">
+<i class="fas fa-coins"></i>
+<input class="form-input" id="tx-amount" min="0" placeholder="0" type="number"/>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">Tanggal</label>
+<input class="form-input" id="tx-date" type="date"/>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">Deskripsi</label>
+<input class="form-input" id="tx-desc" placeholder="Keterangan transaksi..." type="text"/>
+</div>
+<div class="form-group">
+<label class="form-label">Bukti Transaksi (Opsional)</label>
+<div class="upload-area" onclick="document.getElementById('tx-image').click()">
+<i class="fas fa-cloud-upload-alt"></i>
+<span id="upload-label">Klik untuk upload gambar</span>
+</div>
+<input accept="image/*" id="tx-image" onchange="handleImageUpload(event)" style="display:none" type="file"/>
+</div>
+<div class="form-actions">
+<button class="btn-secondary" onclick="closeModal('tx-modal')">Batal</button>
+<button class="btn-primary" onclick="saveTx()">
+<i class="fas fa-check" style="margin-right:8px"></i>Simpan
+      </button>
+</div>
+</div>
+</div>
+<!-- ============================================================
+     INVESTMENT MODAL
+============================================================ -->
+<div class="modal-overlay" id="invest-modal">
+<div class="modal">
+<div class="modal-header">
+<h3 class="modal-title">Tambah Aset Investasi</h3>
+<button class="modal-close" onclick="closeModal('invest-modal')"><i class="fas fa-times"></i></button>
+</div>
+<input id="inv-edit-id" type="hidden"/>
+<div class="form-group">
+<label class="form-label">Nama Aset</label>
+<input class="form-input" id="inv-name" placeholder="contoh: BBCA, BTC, Reksa Dana..." type="text"/>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label">Tipe</label>
+<select class="form-input" id="inv-type">
+<option value="Saham">Saham</option>
+<option value="Crypto">Crypto</option>
+<option value="Reksa Dana">Reksa Dana</option>
+<option value="Obligasi">Obligasi</option>
+<option value="Properti">Properti</option>
+<option value="Emas">Emas</option>
+<option value="Lainnya">Lainnya</option>
+</select>
+</div>
+<div class="form-group">
+<label class="form-label">Modal Awal (Rp)</label>
+<input class="form-input" id="inv-capital" placeholder="0" type="number"/>
+</div>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label">Nilai Sekarang (Rp)</label>
+<input class="form-input" id="inv-current" placeholder="0" type="number"/>
+</div>
+<div class="form-group">
+<label class="form-label">Tanggal Beli</label>
+<input class="form-input" id="inv-date" type="date"/>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">Catatan</label>
+<input class="form-input" id="inv-note" placeholder="Catatan opsional..." type="text"/>
+</div>
+<div class="form-actions">
+<button class="btn-secondary" onclick="closeModal('invest-modal')">Batal</button>
+<button class="btn-primary" onclick="saveInvestment()">
+<i class="fas fa-check" style="margin-right:8px"></i>Simpan
+      </button>
+</div>
+</div>
+</div>
+<!-- ============================================================
+     GOAL MODAL
+============================================================ -->
+<div class="modal-overlay" id="goal-modal">
+<div class="modal">
+<div class="modal-header">
+<h3 class="modal-title">Tambah Target Keuangan</h3>
+<button class="modal-close" onclick="closeModal('goal-modal')"><i class="fas fa-times"></i></button>
+</div>
+<input id="goal-edit-id" type="hidden"/>
+<div class="form-group">
+<label class="form-label">Nama Target</label>
+<input class="form-input" id="goal-name" placeholder="contoh: Dana Darurat, Liburan Eropa..." type="text"/>
+</div>
+<div class="form-group">
+<label class="form-label">Ikon</label>
+<div id="goal-icon-picker" style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="cat-btn active" onclick="selectGoalIcon(this,'🏠')">🏠</button>
+<button class="cat-btn" onclick="selectGoalIcon(this,'✈️')">✈️</button>
+<button class="cat-btn" onclick="selectGoalIcon(this,'🚗')">🚗</button>
+<button class="cat-btn" onclick="selectGoalIcon(this,'💻')">💻</button>
+<button class="cat-btn" onclick="selectGoalIcon(this,'💍')">💍</button>
+<button class="cat-btn" onclick="selectGoalIcon(this,'📚')">📚</button>
+<button class="cat-btn" onclick="selectGoalIcon(this,'🏥')">🏥</button>
+<button class="cat-btn" onclick="selectGoalIcon(this,'💰')">💰</button>
+</div>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label">Target (Rp)</label>
+<input class="form-input" id="goal-target" placeholder="0" type="number"/>
+</div>
+<div class="form-group">
+<label class="form-label">Sudah Terkumpul (Rp)</label>
+<input class="form-input" id="goal-saved" placeholder="0" type="number"/>
+</div>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label class="form-label">Deadline</label>
+<input class="form-input" id="goal-deadline" type="date"/>
+</div>
+<div class="form-group">
+<label class="form-label">Prioritas</label>
+<select class="form-input" id="goal-priority">
+<option value="Tinggi">Tinggi</option>
+<option value="Sedang">Sedang</option>
+<option value="Rendah">Rendah</option>
+</select>
+</div>
+</div>
+<div class="form-actions">
+<button class="btn-secondary" onclick="closeModal('goal-modal')">Batal</button>
+<button class="btn-primary" onclick="saveGoal()">
+<i class="fas fa-check" style="margin-right:8px"></i>Simpan
+      </button>
+</div>
+</div>
+</div>
+<!-- Toast Container -->
+<div id="toast-container"></div>
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+
+<script src="script.js"></script></body>
+</html>
