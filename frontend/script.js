@@ -37,23 +37,6 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7
 
 const today = () => new Date().toISOString().split('T')[0];
 
-const save = () => {
-  try {
-    localStorage.setItem('fintrack_transactions', JSON.stringify(appState.transactions));
-    localStorage.setItem('fintrack_investments', JSON.stringify(appState.investments));
-    localStorage.setItem('fintrack_goals', JSON.stringify(appState.goals));
-    if (appState.user) localStorage.setItem('fintrack_user', JSON.stringify(appState.user));
-  } catch(e) {}
-};
-
-const load = () => {
-  try {
-    appState.transactions = JSON.parse(localStorage.getItem('fintrack_transactions') || '[]');
-    appState.investments = JSON.parse(localStorage.getItem('fintrack_investments') || '[]');
-    appState.goals = JSON.parse(localStorage.getItem('fintrack_goals') || '[]');
-    appState.user = JSON.parse(localStorage.getItem('fintrack_user') || 'null');
-  } catch(e) { appState.transactions = []; appState.investments = []; appState.goals = []; }
-};
 
 const catColors = {
   'Makanan': '#FF6B6B', 'Transportasi': '#4ECDC4', 'Gaji': '#00C896',
@@ -185,7 +168,7 @@ function initApp() {
     document.getElementById('app').style.display = 'flex';
     populateUserUI();
     renderAll();
-    toast('Selamat datang kembali, ' + appState.user.name + '!', 'success');
+    toast('Selamat datang kembali, ' + appState.user.username + '!', 'success');
   }, 500);
 }
 
@@ -276,7 +259,6 @@ function applyTheme(theme) {
   btn.innerHTML = theme === 'dark' ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
   const toggle = document.getElementById('dark-toggle');
   if (toggle) toggle.checked = theme === 'dark';
-  localStorage.setItem('fintrack_theme', theme);
   setTimeout(() => redrawCharts(), 100);
 }
 
@@ -331,39 +313,53 @@ function handleImageUpload(e) {
   if (file) document.getElementById('upload-label').textContent = '✓ ' + file.name;
 }
 
-function saveTx() {
-  const amount = parseFloat(document.getElementById('tx-amount').value);
-  const date = document.getElementById('tx-date').value;
-  const desc = document.getElementById('tx-desc').value.trim();
-  const editId = document.getElementById('tx-edit-id').value;
+async function saveTx() {
 
-  if (!amount || amount <= 0) { toast('Masukkan jumlah yang valid', 'error'); return; }
-  if (!date) { toast('Pilih tanggal', 'error'); return; }
-  if (!desc) { toast('Isi deskripsi transaksi', 'error'); return; }
+    const amount =
+        parseFloat(document.getElementById("tx-amount").value);
 
-  const tx = {
-    id: editId || uid(),
-    type: appState.selectedTxType,
-    category: appState.selectedCategory,
-    amount, date, desc,
-    createdAt: new Date().toISOString(),
-  };
+    const note =
+        document.getElementById("tx-desc").value;
 
-  if (editId) {
-    const idx = appState.transactions.findIndex(t => t.id === editId);
-    if (idx >= 0) appState.transactions[idx] = tx;
-    toast('Transaksi diperbarui', 'success');
-  } else {
-    appState.transactions.unshift(tx);
-    toast('Transaksi ditambahkan', 'success');
-  }
+    if (!amount || !note) {
+        alert("Lengkapi data");
+        return;
+    }
 
-  save();
-  closeModal('tx-modal');
-  resetTxForm();
-  renderAll();
+    try {
+
+        const response = await fetch(
+            "http://localhost:5000/transaction",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    user_id: appState.user.id,
+                    type: appState.selectedTxType,
+                    category: appState.selectedCategory,
+                    amount,
+                    note
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        alert(data.message);
+
+        closeModal("tx-modal");
+
+        loadTransactions();
+
+    } catch (error) {
+
+        console.log(error);
+
+    }
+
 }
-
 function resetTxForm() {
   document.getElementById('tx-amount').value = '';
   document.getElementById('tx-desc').value = '';
@@ -382,8 +378,8 @@ function editTx(id) {
   document.getElementById('tx-modal-title').textContent = 'Edit Transaksi';
   document.getElementById('tx-edit-id').value = tx.id;
   document.getElementById('tx-amount').value = tx.amount;
-  document.getElementById('tx-date').value = tx.date;
-  document.getElementById('tx-desc').value = tx.desc;
+  document.getElementById('tx-date').value = tx.created_at;
+  document.getElementById('tx-desc').value = tx.note;
   appState.selectedTxType = tx.type;
   appState.selectedCategory = tx.category;
   document.querySelectorAll('.type-btn').forEach(b => {
@@ -484,8 +480,56 @@ function addToGoal(id) {
 /* ============================================================
    RENDER ALL
 ============================================================ */
+
 function renderAll() {
- function renderDashboard() {
+
+  renderDashboard();
+
+  renderTransactionList();
+
+  renderInvestments();
+
+  renderGoals();
+
+  updateTxBadge();
+
+}
+
+function renderDashboard() {
+
+  let totalIncome = 0;
+  let totalExpense = 0;
+
+  appState.transactions.forEach((tx) => {
+
+    if (
+      tx.type === "income" ||
+      tx.type === "masuk"
+    ) {
+      totalIncome += Number(tx.amount);
+    }
+
+    if (
+      tx.type === "expense" ||
+      tx.type === "keluar"
+    ) {
+      totalExpense += Number(tx.amount);
+    }
+
+  });
+
+  const balance = totalIncome - totalExpense;
+
+  document.getElementById("tx-total-income").innerText =
+    "Rp " + totalIncome.toLocaleString("id-ID");
+
+  document.getElementById("tx-total-expense").innerText =
+    "Rp " + totalExpense.toLocaleString("id-ID");
+
+  document.getElementById("tx-net").innerText =
+    "Rp " + balance.toLocaleString("id-ID");
+
+}
 
     let totalIncome = 0;
     let totalExpense = 0;
@@ -527,45 +571,7 @@ function updateTxBadge() {
 /* ============================================================
    DASHBOARD RENDER
 ============================================================ */
-function renderDashboard() {
-  const now = new Date();
-  const curMonth = now.getMonth();
-  const curYear = now.getFullYear();
 
-  let balance = 0, income = 0, expense = 0, savings = 0;
-
-  appState.transactions.forEach(tx => {
-    const d = new Date(tx.date);
-    const isThisMonth = d.getMonth() === curMonth && d.getFullYear() === curYear;
-    if (tx.type === 'income') { balance += tx.amount; if (isThisMonth) income += tx.amount; }
-    else if (tx.type === 'expense') { balance -= tx.amount; if (isThisMonth) expense += tx.amount; }
-    else if (tx.type === 'saving') { savings += tx.amount; }
-    else if (tx.type === 'investment') {}
-  });
-
-  document.getElementById('stat-balance').textContent = fmt(balance);
-  document.getElementById('stat-income').textContent = fmt(income);
-  document.getElementById('stat-expense').textContent = fmt(expense);
-  document.getElementById('stat-savings').textContent = fmt(savings);
-
-  // Tx total summary for transaction page
-  let totalIncome = 0, totalExpense = 0;
-  appState.transactions.forEach(tx => {
-    if (tx.type === 'income') totalIncome += tx.amount;
-    else if (tx.type === 'expense') totalExpense += tx.amount;
-  });
-  document.getElementById('tx-total-income').textContent = fmt(totalIncome);
-  document.getElementById('tx-total-expense').textContent = fmt(totalExpense);
-  const net = totalIncome - totalExpense;
-  const netEl = document.getElementById('tx-net');
-  netEl.textContent = fmt(net);
-  netEl.style.color = net >= 0 ? 'var(--green)' : 'var(--red)';
-
-  renderRecentTx();
-  renderCashflowChart();
-  renderCategoryChart();
-  renderAllocationChart();
-}
 
 function renderRecentTx() {
   const recent = appState.transactions.slice(0, 5);
@@ -587,16 +593,16 @@ function txRowHTML(tx) {
     <div class="transaction-row">
       <div class="tx-icon" style="background:${color}22;color:${color};font-size:18px">${catIcon(tx.category)}</div>
       <div class="tx-info">
-        <strong>${tx.desc}</strong>
-        <span>${tx.category} · ${new Date(tx.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</span>
+        <strong>${tx.note}</strong>
+        <span>${tx.category} · ${new Date(tx.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</span>
       </div>
       <div>
         <div class="tx-amount ${isIncome ? 'income' : isExpense ? 'expense' : ''}" style="${!isIncome && !isExpense ? 'color:'+color : ''}">${sign}${fmt(tx.amount)}</div>
         <span class="badge" style="font-size:10px;${tx.type==='income'?'background:rgba(0,200,150,0.1);color:var(--green)':tx.type==='expense'?'background:rgba(255,77,109,0.1);color:var(--red)':tx.type==='saving'?'background:var(--neon-dim);color:var(--neon)':'background:rgba(155,89,255,0.1);color:var(--purple)'}">${tx.type==='income'?'Masuk':tx.type==='expense'?'Keluar':tx.type==='saving'?'Tabungan':'Investasi'}</span>
       </div>
       <div class="tx-actions">
-        <button class="tx-btn edit" onclick="updateTransaction(${tx.id})"><i class="fas fa-pen"></i></button>
-        <button class="tx-btn delete" onclick="deleteTransaction(${tx.id})"><i class="fas fa-trash"></i></button>
+        <button class="tx-btn edit" onclick="editTx(...)"(${tx.id})"><i class="fas fa-pen"></i></button>
+        <button class="tx-btn delete" onclick="deleteTx(...)"(${tx.id})"><i class="fas fa-trash"></i></button>
       </div>
     </div>
   `;
@@ -629,7 +635,7 @@ function renderCashflowChart() {
     months.push(d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' }));
     let inc = 0, exp = 0;
     appState.transactions.forEach(tx => {
-      const td = new Date(tx.date);
+      const td = new Date(tx.created_at);
       if (td.getMonth() === d.getMonth() && td.getFullYear() === d.getFullYear()) {
         if (tx.type === 'income') inc += tx.amount;
         else if (tx.type === 'expense') exp += tx.amount;
@@ -752,7 +758,7 @@ function renderReportCharts() {
     months.push(d.toLocaleDateString('id-ID', { month: 'long' }));
     let inc = 0, exp = 0;
     appState.transactions.forEach(tx => {
-      const td = new Date(tx.date);
+      const td = new Date(tx.created_at);
       if (td.getMonth() === d.getMonth() && td.getFullYear() === d.getFullYear()) {
         if (tx.type === 'income') inc += tx.amount;
         else if (tx.type === 'expense') exp += tx.amount;
@@ -804,7 +810,7 @@ function renderReportCharts() {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     let inc = 0, exp = 0, sav = 0, inv = 0;
     appState.transactions.forEach(tx => {
-      const td = new Date(tx.date);
+      const td = new Date(tx.created_at);
       if (td.getMonth() === d.getMonth() && td.getFullYear() === d.getFullYear()) {
         if (tx.type === 'income') inc += tx.amount;
         else if (tx.type === 'expense') exp += tx.amount;
@@ -848,11 +854,11 @@ function filterTransactions() {
   const endF = document.getElementById('filter-end')?.value || '';
 
   let filtered = appState.transactions.filter(tx => {
-    const matchSearch = !search || tx.desc.toLowerCase().includes(search) || tx.category.toLowerCase().includes(search);
+    const matchSearch = !search || tx.note.toLowerCase().includes(search) || tx.category.toLowerCase().includes(search);
     const matchType = !typeF || tx.type === typeF;
     const matchCat = !catF || tx.category === catF;
-    const matchStart = !startF || tx.date >= startF;
-    const matchEnd = !endF || tx.date <= endF;
+    const matchStart = !startF || tx.created_at >= startF;
+    const matchEnd = !endF || tx.created_at <= endF;
     return matchSearch && matchType && matchCat && matchStart && matchEnd;
   });
 
@@ -1096,9 +1102,9 @@ function renderCalendar() {
 
   // Get tx dates
   const txDates = new Set(appState.transactions.filter(tx => {
-    const d = new Date(tx.date);
+    const d = new Date(tx.created_at);
     return d.getMonth() === month && d.getFullYear() === year;
-  }).map(tx => new Date(tx.date).getDate()));
+  }).map(tx => new Date(tx.created_at).getDate()));
 
   let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
     .map(d => `<div class="cal-header">${d}</div>`).join('');
@@ -1137,7 +1143,7 @@ function showCalDay(day) {
   document.getElementById('cal-selected-date').textContent =
     new Date(dateStr).toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
 
-  const txs = appState.transactions.filter(tx => tx.date === dateStr);
+  const txs = appState.transactions.filter(tx => tx.created_at === dateStr);
   const container = document.getElementById('cal-tx-list');
 
   if (!txs.length) {
@@ -1170,7 +1176,7 @@ async function runAIAnalysis(type) {
   const catTotals = {};
 
   appState.transactions.forEach(tx => {
-    const d = new Date(tx.date);
+    const d = new Date(tx.created_at);
     if (d.getMonth() === curMonth && d.getFullYear() === curYear) {
       if (tx.type === 'income') income += tx.amount;
       else if (tx.type === 'expense') { expense += tx.amount; catTotals[tx.category] = (catTotals[tx.category]||0) + tx.amount; }
@@ -1303,7 +1309,7 @@ function exportExcel() {
   const data = [
     ['No', 'Tanggal', 'Deskripsi', 'Tipe', 'Kategori', 'Jumlah (Rp)'],
     ...appState.transactions.map((tx, i) => [
-      i + 1, tx.date, tx.desc,
+      i + 1, tx.created_at, tx.note,
       tx.type === 'income' ? 'Pemasukan' : tx.type === 'expense' ? 'Pengeluaran' : tx.type === 'saving' ? 'Tabungan' : 'Investasi',
       tx.category, tx.amount,
     ]),
@@ -1331,7 +1337,7 @@ function exportCSV() {
   if (!appState.transactions.length) { toast('Tidak ada data untuk diekspor', 'error'); return; }
   const rows = [
     ['Tanggal', 'Deskripsi', 'Tipe', 'Kategori', 'Jumlah'],
-    ...appState.transactions.map(tx => [tx.date, tx.desc, tx.type, tx.category, tx.amount]),
+    ...appState.transactions.map(tx => [tx.created_at, tx.note, tx.type, tx.category, tx.amount]),
   ];
   const csv = rows.map(r => r.join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
@@ -1443,7 +1449,7 @@ function toast(message, type = 'success') {
 ============================================================ */
 function init() {
   // Load saved theme
-  const savedTheme = localStorage.getItem('fintrack_theme') || 'dark';
+  
   applyTheme(savedTheme);
 
   // Load data tanpa auto login
@@ -1777,5 +1783,38 @@ async function scanReceipt() {
     alert(
         "AI berhasil membaca struk 🚀"
     );
+
+}
+
+async function loadTransactions() {
+  const res = await fetch("http://localhost:5000/transactions");
+  const data = await res.json();
+
+  console.log(data);
+}
+
+loadTransactions();
+
+async function loadTransactions() {
+
+    if (!appState.user) return;
+
+    try {
+
+        const response = await fetch(
+            `http://localhost:5000/transactions/${appState.user.id}`
+        );
+
+        const data = await response.json();
+
+        appState.transactions = data;
+
+        renderAll();
+
+    } catch (error) {
+
+        console.log(error);
+
+    }
 
 }
